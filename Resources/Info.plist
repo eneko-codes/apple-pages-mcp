@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>CFBundleName</key>
+	<string>apple-pages-mcp</string>
+	<key>CFBundleIdentifier</key>
+	<string>codes.eneko.apple-pages-mcp</string>
+	<key>CFBundleShortVersionString</key>
+	<string>1.0.0</string>
+	<key>CFBundleVersion</key>
+	<string>1</string>
+	<key>NSAppleEventsUsageDescription</key>
+	<string>Lets Claude read and manage your Pages documents through this local MCP server.</string>
+	<key>NSDesktopFolderUsageDescription</key>
+	<string>Lets Claude pass Pages the files it opens from your Desktop through this local MCP server.</string>
+	<key>NSDocumentsFolderUsageDescription</key>
+	<string>Lets Claude pass Pages the files it opens from your Documents folder through this local MCP server.</string>
+	<key>NSDownloadsFolderUsageDescription</key>
+	<string>Lets Claude pass Pages the files it opens from, and saves and exports to, your Downloads folder through this local MCP server.</string>
+</dict>
+</plist>

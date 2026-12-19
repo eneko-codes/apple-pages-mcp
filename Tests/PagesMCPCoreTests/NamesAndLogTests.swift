@@ -51,7 +51,7 @@ struct NamesAndLogTests {
     private func rpc(_ name: String, _ arguments: [String: Value]) -> String {
         let message: Value = [
             "jsonrpc": "2.0", "id": 1, "method": "tools/call",
-            "params": ["name": .string(name), "arguments": .object(arguments)],
+            "params": ["_meta": ["io.modelcontextprotocol/protocolVersion": "2026-07-28", "io.modelcontextprotocol/clientCapabilities": [:]], "name": .string(name), "arguments": .object(arguments)],
         ]
         return String(decoding: (try? JSONEncoder().encode(message)) ?? Data(), as: UTF8.self)
     }

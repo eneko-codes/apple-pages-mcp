@@ -235,6 +235,19 @@ struct NamesAndLogTests {
         #expect(both.isError)
     }
 
+    @Test("A sort of every row on a table with header rows says to pass inRows, and one without says nothing")
+    func sortHeaderNote() async {
+        let fake = connection()
+        fake.react { $0.eventID == "cnte" ? .integer(3) : nil }
+        fake.answer("get \(document).NmTb[1].NmHr", .integer(2))
+        let headed = await call("pages_sort_table", ["id": "DOC-1", "expected_name": "Report", "confirm": true, "table": 1, "by": "B"], connection: fake)
+        #expect(headed.text.contains("inRows from row 3"), "\(headed.text)")
+        let plain = connection()
+        plain.react { $0.eventID == "cnte" ? .integer(3) : nil }
+        let unheaded = await call("pages_sort_table", ["id": "DOC-1", "expected_name": "Report", "confirm": true, "table": 1, "by": "B"], connection: plain)
+        #expect(!unheaded.text.contains("headerRows"), "\(unheaded.text)")
+    }
+
     @Test("A sort takes a column letter or a number and returns the sorted column, and a write returns what it read back")
     func sortAndWrite() async {
         let fake = connection()

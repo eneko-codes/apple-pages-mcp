@@ -72,6 +72,7 @@ struct ToolPathTests {
         }
         let blank = await call("pages_create_document", connection: fake, files: files)
         #expect(!blank.isError, "\(blank.text)")
+        #expect(blank.text.contains("rename it within seconds") && blank.text.contains("iCloud Drive"), "\(blank.text)")
         #expect(fake.events.first { $0.eventID == "crel" }?.parameter("prdt") == nil)
         let fromFile = await call("pages_create_document", ["templateFile": "/Users/user/Downloads/Letter.template"], connection: fake, files: files)
         #expect(!fromFile.isError, "\(fromFile.text)")
@@ -403,21 +404,34 @@ struct ToolPathTests {
         fake.answer("get \(document).NmTb[1].NMTc.pnam", .text("A1:C4"))
         let read = await call("pages_get_table", ["id": "DOC-1", "table": 1], connection: fake)
         #expect(!read.isError && read.text.contains("\"rowCount\":4") && read.text.contains("\"columnCount\":3") && read.text.contains("\"cellRange\":\"A1:C4\""), "\(read.text)")
-        let changed = await call("pages_update_table", ["id": "DOC-1", "expected_name": "Report", "confirm": true, "table": 1, "rowCount": 0, "headerRowCount": 1, "name": "Costs", "selectionRange": "b2:c3"], connection: fake)
+        let changed = await call("pages_update_table", ["id": "DOC-1", "table": 1, "rowCount": 100_001, "headerRowCount": 1, "name": "Costs", "selectionRange": "b2:c3"], connection: fake)
         #expect(!changed.isError, "\(changed.text)")
-        #expect(changed.text.contains("rowCount=0 is outside 1–100000; 1 was used."))
+        #expect(changed.text.contains("rowCount=100001 is outside 1–100000; 100000 was used."))
         let sets = fake.events.filter { $0.eventID == "setd" }
         let byTarget = Dictionary(uniqueKeysWithValues: sets.map { (target(of: $0), $0.parameter("data")) })
-        #expect(byTarget["\(document).NmTb[1].NmTr"] == .integer(1))
+        #expect(byTarget["\(document).NmTb[1].NmTr"] == .integer(100_000))
         #expect(byTarget["\(document).NmTb[1].pnam"] == .text("Costs"))
         #expect(byTarget["\(document).NmTb[1].NmHr"] == .integer(1))
         #expect(byTarget["\(document).NmTb[1].NMTs"] == .specifier(Specifier.application.element(PagesTerms.document, 1).element(PagesTerms.table, 1).named(PagesTerms.range, "B2:C3")))
-        let nothing = await call("pages_update_table", ["id": "DOC-1", "expected_name": "Report", "confirm": true, "table": 1], connection: fake)
+        let nothing = await call("pages_update_table", ["id": "DOC-1", "table": 1], connection: fake)
         #expect(nothing.isError && nothing.text.contains("nothing was asked to change"))
         let beyond = await call("pages_get_table", ["id": "DOC-1", "table": 3], connection: fake)
         #expect(beyond.isError && beyond.text.contains("There is no table 3"))
-        let badRange = await call("pages_update_table", ["id": "DOC-1", "expected_name": "Report", "confirm": true, "table": 1, "selectionRange": "B"], connection: fake)
+        let badRange = await call("pages_update_table", ["id": "DOC-1", "table": 1, "selectionRange": "B"], connection: fake)
         #expect(badRange.isError && badRange.text.contains("expected a cell or a range"))
+    }
+
+    @Test("pages_update_table refuses a lower rowCount or columnCount, names the tool that deletes them and changes nothing")
+    func updateTableNeverDeletes() async {
+        for property in ["rowCount", "columnCount"] {
+            let fake = ready(counting: 2)
+            fake.answer("get \(document).NmTb[1].NmTr", .integer(4))
+            let result = await call("pages_update_table", ["id": "DOC-1", "table": 1, .init(stringLiteral: property): 1], connection: fake)
+            #expect(result.isError && result.text.contains("pages_delete_row_or_column") && result.text.contains(property), "\(result.text)")
+            #expect(!fake.events.contains { $0.eventID == "setd" })
+        }
+        let named = await call("pages_update_table", ["id": "DOC-1", "table": 1, "name": "T", "expected_name": "Report", "confirm": true], connection: ready(counting: 2))
+        #expect(named.isError && named.text.contains("is not an argument of pages_update_table"))
     }
 
     @Test("pages_format_range sets each property under its code, and pages_clear_range, merge and unmerge send their commands")
@@ -511,7 +525,7 @@ struct ToolPathTests {
         ("pages_create_item", ["id": "DOC-1", "page": 1, "class": "shape"]),
         ("pages_update_item", ["id": "DOC-1", "expected_name": "Report", "confirm": true, "class": "shape", "index": 1, "locked": true]),
         ("pages_delete_item", ["id": "DOC-1", "expected_name": "Report", "class": "shape", "index": 1, "confirm": true]),
-        ("pages_update_table", ["id": "DOC-1", "expected_name": "Report", "table": 1, "name": "T", "confirm": true]),
+        ("pages_update_table", ["id": "DOC-1", "table": 1, "name": "T"]),
         ("pages_write_range", ["id": "DOC-1", "expected_name": "Report", "table": 1, "range": "A1", "values": [[1]], "confirm": true]),
         ("pages_format_range", ["id": "DOC-1", "table": 1, "range": "A1", "fontName": "Menlo"]),
         ("pages_clear_range", ["id": "DOC-1", "expected_name": "Report", "table": 1, "range": "A1", "confirm": true]),
@@ -590,12 +604,12 @@ struct ToolPathTests {
         #expect(outputs.filter { $0.isError }.count == 3)
     }
 
-    @Test("pages_update_item refuses a table's rowCount and columnCount, which discard cells and ask for confirm in pages_update_table")
+    @Test("pages_update_item refuses a table's rowCount and columnCount and names the tools that add and delete rows and columns")
     func updateItemNeverDiscardsCells() async {
         for property in ["rowCount", "columnCount"] {
             let fake = ready(counting: 2)
             let result = await call("pages_update_item", ["id": "DOC-1", "expected_name": "Report", "confirm": true, "class": "table", "index": 1, .init(stringLiteral: property): 1], connection: fake)
-            #expect(result.isError && result.text.contains("pages_update_table") && result.text.contains(property), "\(result.text)")
+            #expect(result.isError && result.text.contains("pages_delete_row_or_column") && result.text.contains(property), "\(result.text)")
             #expect(!fake.events.contains { $0.eventID == "setd" })
         }
         let fake = ready(counting: 2)

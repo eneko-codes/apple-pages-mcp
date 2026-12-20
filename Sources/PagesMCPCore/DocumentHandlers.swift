@@ -131,6 +131,9 @@ extension PageTools {
         return Reply(text: text, objects: Array(listed), count: nil)
     }
 
+    static let newDocumentNotice =
+        "Pages names a new document by itself and may rename it within seconds: take the name from pages_list_documents. It also saves the document into iCloud Drive within seconds, and this server cannot delete that file."
+
     func createDocument(_ arguments: Arguments) async throws -> Reply {
         let templateID = try arguments.optionalString("template")
         let templateFile = try arguments.path("templateFile")
@@ -164,13 +167,13 @@ extension PageTools {
         if case .specifier(let made) = reply, let identifier = try? await session.get(made.property(PagesTerms.identifier)).textValue,
             !before.contains(identifier)
         {
-            return try await documentReply(try await session.document(identifier), extra: used)
+            return try await documentReply(try await session.document(identifier), extra: used, notices: arguments.notices + [Self.newDocumentNotice])
         }
         let created = try await session.documentIdentifiers().filter { !before.contains($0) }
         guard let identifier = created.first, created.count == 1 else {
             throw ToolError.unexpectedReply("Pages made a document but no single new id appeared; call pages_list_documents before trying again")
         }
-        return try await documentReply(try await session.document(identifier), extra: used)
+        return try await documentReply(try await session.document(identifier), extra: used, notices: arguments.notices + [Self.newDocumentNotice])
     }
 
     func openDocument(_ arguments: Arguments) async throws -> Reply {

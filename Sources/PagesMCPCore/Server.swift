@@ -3,7 +3,7 @@ import Foundation
 public enum PagesMCPServer {
 
     public static let name = "apple-pages-mcp"
-    public static let version = "1.0.0"
+    public static let version = "2.0.0"
 
     public static func run(connection: (any PagesConnection)? = nil) async {
         Diagnostics.started(version: version)

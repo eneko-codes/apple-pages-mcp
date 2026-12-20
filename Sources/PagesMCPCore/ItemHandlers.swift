@@ -166,7 +166,7 @@ extension PageTools {
         if itemClass == .table, let name = ["rowCount", "columnCount"].first(where: { arguments.has($0) }) {
             throw ToolError.badArgument(
                 name: name,
-                reason: "a table's rows and columns are changed with pages_update_table, which asks for confirm=true because lowering them discards cells")
+                reason: "a table's rows and columns are added with pages_create_row_or_column and removed with pages_delete_row_or_column")
         }
         guard !assignments.isEmpty else {
             throw ToolError.badArgument(name: "class", reason: "give a property to set; nothing was asked to change")

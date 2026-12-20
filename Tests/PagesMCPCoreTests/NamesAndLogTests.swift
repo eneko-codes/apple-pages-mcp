@@ -51,7 +51,7 @@ struct NamesAndLogTests {
     private func rpc(_ name: String, _ arguments: [String: Value]) -> String {
         let message: Value = [
             "jsonrpc": "2.0", "id": 1, "method": "tools/call",
-            "params": ["name": .string(name), "arguments": .object(arguments)],
+            "params": ["_meta": ["io.modelcontextprotocol/protocolVersion": "2026-07-28", "io.modelcontextprotocol/clientCapabilities": [:]], "name": .string(name), "arguments": .object(arguments)],
         ]
         return String(decoding: (try? JSONEncoder().encode(message)) ?? Data(), as: UTF8.self)
     }
@@ -233,6 +233,19 @@ struct NamesAndLogTests {
         #expect(rest.text.contains("Characters 301–500 of 500. That is all.") && rest.text.contains("\"element\""))
         let both = await call("pages_list_text", ["id": "DOC-1", "class": "paragraph", "index": 2, "limit": 5], connection: fake)
         #expect(both.isError)
+    }
+
+    @Test("A sort of every row on a table with header rows says to pass inRows, and one without says nothing")
+    func sortHeaderNote() async {
+        let fake = connection()
+        fake.react { $0.eventID == "cnte" ? .integer(3) : nil }
+        fake.answer("get \(document).NmTb[1].NmHr", .integer(2))
+        let headed = await call("pages_sort_table", ["id": "DOC-1", "expected_name": "Report", "confirm": true, "table": 1, "by": "B"], connection: fake)
+        #expect(headed.text.contains("inRows from row 3"), "\(headed.text)")
+        let plain = connection()
+        plain.react { $0.eventID == "cnte" ? .integer(3) : nil }
+        let unheaded = await call("pages_sort_table", ["id": "DOC-1", "expected_name": "Report", "confirm": true, "table": 1, "by": "B"], connection: plain)
+        #expect(!unheaded.text.contains("headerRows"), "\(unheaded.text)")
     }
 
     @Test("A sort takes a column letter or a number and returns the sorted column, and a write returns what it read back")

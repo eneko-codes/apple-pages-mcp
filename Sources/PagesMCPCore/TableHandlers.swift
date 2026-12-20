@@ -34,8 +34,18 @@ extension PageTools {
         guard !assignments.isEmpty || selection != nil else {
             throw ToolError.badArgument(name: "table", reason: "give a property to set; nothing was asked to change")
         }
-        let target = try await tableTarget(arguments, named: true)
+        let target = try await tableTarget(arguments)
         let table = target.table
+        for (key, kind, tool) in [("rowCount", PagesTerms.row, "pages_delete_row_or_column"), ("columnCount", PagesTerms.column, "pages_delete_row_or_column")] {
+            if let smaller = arguments.rawValue(key)?.intValue {
+                let present = try await session.count(kind, of: table)
+                if smaller < present {
+                    throw ToolError.badArgument(
+                        name: key,
+                        reason: "\(smaller) is fewer than the table's \(present), and updating never removes rows or columns. Call \(tool) to delete a row or column with its cells.")
+                }
+            }
+        }
         for assignment in assignments {
             try await session.set(table.property(assignment.definition.code), to: assignment.value)
         }
@@ -236,12 +246,15 @@ extension PageTools {
         if sorted.count < lastRow - firstRow + 1 {
             notices.append("Only the first \(sorted.count) of \(lastRow - firstRow + 1) sorted rows are shown. Read the rest with pages_read_range.")
         }
-        return reply(
-            target.handle, target.label,
-            [
-                "by": .string(String(CellRange.address(column: column, row: 1).dropLast(1))), "direction": .string(direction?.name ?? "ascending"),
-                "rows": .string(rows?.name ?? "every row"), "sortedColumn": .array(sorted),
-            ] as [String: Value], notices: notices)
+        var fields: [String: Value] = [
+            "by": .string(String(CellRange.address(column: column, row: 1).dropLast(1))), "direction": .string(direction?.name ?? "ascending"),
+            "rows": .string(rows?.name ?? "every row"), "sortedColumn": .array(sorted),
+        ]
+        if rows == nil, let headers = try? await session.get(table.property("NmHr")).integerValue, headers > 0 {
+            fields["headerRows"] = .string(
+                "The table has \(headers) header rows and Pages was sent no row range, so it decided which rows moved. To sort only the rows below the header rows, pass inRows from row \(headers + 1).")
+        }
+        return reply(target.handle, target.label, fields, notices: notices)
     }
 
     private func rowOrColumn(_ arguments: Arguments) throws -> (kind: Code, name: String) {

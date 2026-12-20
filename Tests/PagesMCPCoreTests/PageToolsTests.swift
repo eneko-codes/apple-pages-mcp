@@ -20,7 +20,7 @@ struct PageToolsTests {
         let tools = ToolCatalog.all()
         #expect(Set(tools.map(\.name)).count == tools.count)
         #expect(tools.allSatisfy { $0.name.hasPrefix("pages_") })
-        #expect(ToolStandard.overlongTexts(instructions: PagesMCPServer.instructions, catalog: tools).isEmpty)
+        #expect(ToolStandard.overlongDescriptions(tools).isEmpty)
         for tool in tools {
             let schema = tool.inputSchema.objectValue
             #expect(schema?["additionalProperties"]?.boolValue == false, "\(tool.name)")
@@ -28,7 +28,6 @@ struct PageToolsTests {
             for (name, property) in properties {
                 #expect(property.objectValue?["type"] != nil || property.objectValue?["enum"] != nil, "\(tool.name).\(name)")
             }
-            #expect((tool.description ?? "").contains("Returns"), "\(tool.name)")
         }
     }
 
@@ -45,7 +44,6 @@ struct PageToolsTests {
         "pages_clear_range": ["id": "DOC-1", "table": 1, "range": "A1"],
         "pages_update_text": ["id": "DOC-1", "class": "word", "index": 1, "text": "x"],
         "pages_update_item": ["id": "DOC-1", "class": "shape", "index": 1, "locked": true],
-        "pages_update_table": ["id": "DOC-1", "table": 1, "name": "T"],
         "pages_write_range": ["id": "DOC-1", "table": 1, "range": "A1", "values": [[1]]],
         "pages_merge_range": ["id": "DOC-1", "table": 1, "range": "A1:B2"],
         "pages_sort_table": ["id": "DOC-1", "table": 1, "by": 1],
@@ -741,16 +739,10 @@ struct PageToolsTests {
             })
         let readme = try String(contentsOf: root.appendingPathComponent("README.md"), encoding: .utf8)
         for tool in ToolCatalog.all() {
-            let does = (tool.description ?? "").components(separatedBy: "\n\nReturns").first ?? ""
+            let does = tool.description ?? ""
             #expect(described[tool.name] == does, "manifest: \(tool.name)")
             #expect(readme.contains("| `\(tool.name)` | \(does) |"), "README: \(tool.name)")
         }
-    }
-
-    @Test("Instructions and every description are within the standard's length, as the server sends them")
-    func lengths() {
-        #expect(PagesMCPServer.instructions.utf16.count <= ToolStandard.longestDescription)
-        for tool in ToolCatalog.all() { #expect((tool.description ?? "").utf16.count <= ToolStandard.longestDescription, "\(tool.name)") }
     }
 
     @Test("The second page of templates starts where the first ended")

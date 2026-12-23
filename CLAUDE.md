@@ -18,7 +18,7 @@
 ## Code map
 
 - `PagesDictionary.swift` holds every code from `Pages.sdef`; a handler never writes a four-character code.
-- `SdefTests` reads `Pages.sdef` and the Standard Suite from the installed app and fails when a code differs, when a property of a class the server drives is neither exposed nor named as left out, or when a record has a field no tool sets; it is skipped where Pages is missing, CI included.
+- `SdefTests` reads `Pages.sdef` and the Standard Suite from the installed app and fails when a code differs, when a property of a class the server drives is neither exposed nor named as left out, or when a record has a field no tool sets; it is skipped where Pages is missing.
 - `ScriptEvent`, `Specifier` and `EventValue` model an event, `Descriptors` encodes and decodes it, `PagesConnection` is the seam the tests replace with `FakePagesConnection`, which records the events.
 - Every tool returns a `Reply`: its text and the `TouchedObject`s the log records. `PageTools.reply` adds the document's id and name, and a `Label` (class, number, name or text) for a part of it.
 - `PagesSession.document(_:expecting:)` finds a document by its position among `id of every document`, reads its name, and refuses a mismatch of `expected_name` before anything changes.

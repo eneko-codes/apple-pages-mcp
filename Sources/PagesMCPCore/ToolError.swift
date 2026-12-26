@@ -7,7 +7,7 @@ public enum ToolError: Error, Equatable {
     case notFound(identifier: String)
     case nameMismatch(expected: String, present: String, identifier: String)
     case unreadablePath(path: String, code: Int32)
-    case folderNotPassedOn(argument: String, path: String, writing: Bool)
+    case folderNotPassedOn(argument: String, path: String?, writing: Bool)
     case pagesCouldNotWrite(number: Int, path: String)
     case noSuch(thing: String, number: Int, existing: Int)
     case confirmationRequired(tool: String, acknowledges: String)
@@ -65,15 +65,16 @@ public enum ToolError: Error, Equatable {
                 """
 
         case .folderNotPassedOn(let argument, let path, let writing):
+            let got = path.map { "Got '\(ToolStandard.echo($0))'. " } ?? ""
             return writing
                 ? """
                 '\(argument)' must be a new file in ~/Downloads, such as "~/Downloads/Report.pdf": Pages can write only where this \
-                server can pass its access on, and macOS lets it pass on ~/Downloads only. Got '\(ToolStandard.echo(path))'. \
+                server can pass its access on, and macOS lets it pass on ~/Downloads only. \(got)\
                 Nothing was sent to Pages.
                 """
                 : """
                 '\(argument)' must be in ~/Desktop, ~/Documents, ~/Downloads or ~/Code: Pages can read only where this server \
-                can pass its access on. Got '\(ToolStandard.echo(path))'. Nothing was sent to Pages.
+                can pass its access on. \(got)Nothing was sent to Pages.
                 """
 
         case .pagesCouldNotWrite(let number, let path):

@@ -67,10 +67,9 @@ public final class Arguments {
             throw ToolError.badArgument(
                 name: name, reason: "an absolute path was expected, got \"\(ToolStandard.echo(raw))\"")
         }
-        let folders = forNewFile ? [access.downloads] : access.readable
         do {
             return try FinderAlias.following(expanded, includingLast: !forNewFile) { original in
-                FinderAlias.processCanRead(original) && folders.contains { access.holds(original, in: $0) }
+                FinderAlias.processCanRead(original) && access.readable.contains { access.holds(original, in: $0) }
             }
         } catch let problem as FinderAlias.Problem {
             throw ToolError.aliasNotFollowed(problem)

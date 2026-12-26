@@ -49,4 +49,21 @@ struct AliasPathTests {
         #expect(!output.text.contains("Elsewhere") && !output.text.contains("Hidden"))
         #expect(connection.events.isEmpty)
     }
+
+    @Test("A new file in a folder alias that leads out of Downloads is refused as any other one there")
+    func refusesANewFileOutsideDownloads() async throws {
+        defer { try? FileManager.default.removeItem(atPath: home) }
+        try FileManager.default.createDirectory(atPath: "\(home)/Documents/Reports", withIntermediateDirectories: true)
+        try alias("Downloads/Reports alias", of: "Documents/Reports")
+        let connection = FakePagesConnection()
+        let tools = PageTools(connection: connection, access: AccessFolders(home: home))
+        let output = await tools.handle(
+            ToolCall(
+                name: "pages_export_document",
+                arguments: ["id": "D1", "to": .string("\(home)/Downloads/Reports alias/out.pdf"), "as": "pdf"]))
+        #expect(output.failure == "ToolError.folderNotPassedOn", "\(output.text)")
+        let refusal = output.text.components(separatedBy: "\n\n").last ?? ""
+        #expect(refusal.contains("must be a new file in ~/Downloads") && !refusal.contains("Documents"), "\(refusal)")
+        #expect(connection.events.isEmpty)
+    }
 }

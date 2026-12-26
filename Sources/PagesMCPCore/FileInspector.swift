@@ -31,6 +31,8 @@ public struct AccessFolders: Sendable {
     static func standard(_ path: String) -> String { URL(fileURLWithPath: path).standardizedFileURL.path }
 
     func isInside(_ path: String, of folder: String) -> Bool { Self.standard(path).hasPrefix(folder + "/") }
+
+    func holds(_ path: String, in folder: String) -> Bool { Self.standard(path) == Self.standard(folder) || isInside(path, of: folder) }
 }
 
 extension FileInspector {

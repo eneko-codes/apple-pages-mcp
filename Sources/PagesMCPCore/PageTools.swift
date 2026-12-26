@@ -39,23 +39,26 @@ public struct PageTools: ToolHandler {
 
     public func handle(_ parameters: ToolCall) async -> ToolOutput {
         let started = ContinuousClock.now
-        let outcome = await Deadline.run(within: timeout) {
-            do {
-                return Result<Reply, any Error>.success(try await run(parameters))
-            } catch {
-                return .failure(error)
+        let trail = FinderAlias.Trail()
+        let outcome = await FinderAlias.$trail.withValue(trail) {
+            await Deadline.run(within: timeout) {
+                do {
+                    return Result<Reply, any Error>.success(try await run(parameters))
+                } catch {
+                    return .failure(error)
+                }
             }
         }
         switch outcome {
         case .success(let reply)?:
-            return ToolOutput(text: reply.text, objects: reply.objects, count: reply.count)
+            return ToolOutput(text: ToolStandard.withNotices(trail.notices, reply.text), objects: reply.objects, count: reply.count)
         case .failure(let error)?:
-            return failure(error, call: parameters, since: started)
+            return failure(error, call: parameters, since: started, notices: trail.notices)
         case nil:
             let tool = ToolCatalog.all().first { $0.name == parameters.name }
             return failure(
                 ToolError.timedOut(seconds: Int(timeout.components.seconds), changes: tool?.annotations.readOnlyHint != true),
-                call: parameters, since: started)
+                call: parameters, since: started, notices: trail.notices)
         }
     }
 
@@ -64,7 +67,7 @@ public struct PageTools: ToolHandler {
         return !password.isEmpty
     }
 
-    private func failure(_ error: any Error, call: ToolCall, since started: ContinuousClock.Instant) -> ToolOutput {
+    private func failure(_ error: any Error, call: ToolCall, since started: ContinuousClock.Instant, notices: [String]) -> ToolOutput {
         Diagnostics.toolFailed(call.name, error: error, since: started)
         let withheld = Self.carriesPassword(call.arguments)
         let message: String
@@ -75,7 +78,7 @@ public struct PageTools: ToolHandler {
         } else {
             message = ToolError.unexpectedReply("an error of a kind this server does not know").message
         }
-        return ToolOutput(failure: Diagnostics.kind(of: error), text: message)
+        return ToolOutput(failure: Diagnostics.kind(of: error), text: ToolStandard.withNotices(notices, message))
     }
 
     static func message(for failure: EventFailure, tool: String) -> String {
@@ -143,7 +146,7 @@ public struct PageTools: ToolHandler {
         if let stray = (parameters.arguments ?? [:]).keys.sorted().first(where: { !taken.contains($0) }) {
             throw ToolError.unknownArgument(name: stray, tool: tool.name, taken: taken)
         }
-        let arguments = Arguments(parameters.arguments)
+        let arguments = Arguments(parameters.arguments, access: access)
         let required = tool.inputSchema.objectValue?["required"]?.arrayValue?.compactMap(\.stringValue) ?? []
         if let missing = required.first(where: { $0 != "confirm" && !arguments.has($0) }) { throw ToolError.missingArgument(missing) }
         if required.contains("confirm"), !(try arguments.bool("confirm")) {

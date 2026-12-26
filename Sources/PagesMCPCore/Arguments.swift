@@ -19,8 +19,11 @@ public final class Arguments {
 
     public private(set) var notices: [String] = []
 
-    public init(_ values: [String: Value]?) {
+    private let access: AccessFolders
+
+    public init(_ values: [String: Value]?, access: AccessFolders = AccessFolders()) {
         self.values = values ?? [:]
+        self.access = access
     }
 
     private func given(_ name: String) -> Value? {
@@ -57,18 +60,25 @@ public final class Arguments {
         try text(name)
     }
 
-    public func path(_ name: String) throws -> String? {
+    public func path(_ name: String, forNewFile: Bool = false) throws -> String? {
         guard let raw = try optionalString(name) else { return nil }
         let expanded = UserHome.expandingTilde(in: raw)
         guard expanded.hasPrefix("/") else {
             throw ToolError.badArgument(
                 name: name, reason: "an absolute path was expected, got \"\(ToolStandard.echo(raw))\"")
         }
-        return expanded
+        let folders = forNewFile ? [access.downloads] : access.readable
+        do {
+            return try FinderAlias.following(expanded, includingLast: !forNewFile) { original in
+                FinderAlias.processCanRead(original) && folders.contains { access.holds(original, in: $0) }
+            }
+        } catch let problem as FinderAlias.Problem {
+            throw ToolError.aliasNotFollowed(problem)
+        }
     }
 
-    public func requiredPath(_ name: String) throws -> String {
-        guard let path = try path(name) else { throw ToolError.missingArgument(name) }
+    public func requiredPath(_ name: String, forNewFile: Bool = false) throws -> String {
+        guard let path = try path(name, forNewFile: forNewFile) else { throw ToolError.missingArgument(name) }
         return path
     }
 

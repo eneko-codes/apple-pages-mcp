@@ -20,6 +20,7 @@ public enum ToolError: Error, Equatable {
     case pagesFailure(number: Int, message: String?)
     case unexpectedReply(String)
     case nothingMade
+    case aliasNotFollowed(FinderAlias.Problem)
 
     public static let pagesTextWidth = 500
 
@@ -129,6 +130,9 @@ public enum ToolError: Error, Equatable {
 
         case .unexpectedReply(let detail):
             return "Pages answered with something this server did not expect: \(detail)."
+
+        case .aliasNotFollowed(let problem):
+            return problem.localizedDescription
 
         case .nothingMade:
             return "Pages reported no error, but nothing was made: there are as many as before. This kind of document may not take it, such as a section in a page layout document, or Pages could not use the file or properties given."

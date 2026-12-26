@@ -25,7 +25,7 @@
 - `PagesSession.send` asks for `id of document N` immediately before each event that changes document N and refuses the write when it is not the id the call was given.
 - `PageTools.handle` drops every Pages error text when the call carries a `password`, because Pages can echo what it was given.
 - `FileInspector` is the only file access: `stat`, `lstat` and `listxattr`. It never opens, reads or writes a file, and `PackageTests` fails on a call that writes.
-- `FinderAlias.swift` follows Finder aliases in `Arguments.path`, before the folder check: an original outside the folders of that argument counts as unreadable, and a new file's own name is never followed.
+- `FinderAlias.swift` follows Finder aliases in `Arguments.path`, before the folder check: an original outside Desktop, Documents, Downloads and Code counts as unreadable, and a new file's own name is never followed.
 - Unread file attributes are reported as `Not verified`, never guessed.
 
 ## Recorded about Pages' behaviour
@@ -51,5 +51,5 @@
 
 - Measured on the real Pages (macOS 27.3): with no file entitlement, `save` to a path answered -10000 and `export` error 6, no file appeared, nothing was asked, and Pages was left with a modal alert, "The document could not be autosaved. Your most recent changes might be lost.", with an OK button. With the former access to `/` the same calls worked. Pages can use only a path whose access this server can pass on.
 - The entitlements are the App Sandbox, Apple events to `com.apple.Pages`, `files.downloads.read-write`, read-only home-relative access to `/Desktop/`, `/Documents/` and `/Code/`, and the log folder.
-- Saving and exporting to a new path go to `~/Downloads` only; opening, template files and image files take Desktop, Documents, Downloads and Code. Any other path is refused before an event is sent, so Pages is never left with the alert.
+- Saving and exporting to a new path go to `~/Downloads` only; opening, template files and image, movie and audio files take Desktop, Documents, Downloads and Code. Any other path is refused before an event is sent, so Pages is never left with the alert.
 - A document Pages already holds elsewhere (iCloud Drive) is saved in place by Pages: not verified.

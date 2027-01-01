@@ -109,7 +109,7 @@ struct PageToolsTests {
 
     @Test("Every tool answers: none is listed without a handler")
     func everyToolHasAHandler() async {
-        for tool in ToolCatalog.all() where tool.name != "pages_status" {
+        for tool in ToolCatalog.all() where tool.name != "pages_status" && !tool.name.hasSuffix(ChosenFolders.toolSuffix) {
             let result = await call(tool.name, [:], connection: connection())
             #expect(!result.text.contains("is not a tool of this server"), "\(tool.name)")
         }

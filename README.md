@@ -16,14 +16,15 @@ Every result says which document it acted on, by its name beside its id, and wha
 
 | Tool | What it does |
 |---|---|
-| `pages_status` | Checks whether Pages is installed, running and controllable by this server. |
+| `pages_status` | Checks whether Pages is installed, running and controllable by this server, and shows the chosen folders. |
+| `pages_choose_folder` | Opens the macOS folder panel, where the person picks the folders this server may use. |
 | `pages_list_documents` | Lists the documents open in Pages. |
 | `pages_get_document` | Reads an open document's properties, element counts and text, whole or by section or page range. |
 | `pages_list_templates` | Lists the templates Pages offers for new documents. |
 | `pages_create_document` | Creates a new document in Pages, blank or from a template or a template file. |
 | `pages_open_document` | Opens a Pages file as a document in Pages. |
 | `pages_update_document` | Changes an open document's facing pages, body text or selection. |
-| `pages_save_document` | Saves one open document in its own file, or in a new file in Downloads. |
+| `pages_save_document` | Saves one open document in its own file, or in a new file in a chosen folder. |
 | `pages_close_document` | Closes one open document in Pages, saving or discarding its unsaved changes. |
 | `pages_export_document` | Exports one open document to a new file as PDF, Word, EPUB, plain text or rich text. |
 | `pages_set_password` | Sets a password on one open document. |
@@ -57,7 +58,7 @@ Every result says which document it acted on, by its name beside its id, and wha
 ## What it can reach
 
 - Pages, through Apple events: the first call that needs it makes macOS ask "apple-pages-mcp wants to control Pages Creator Studio". If it is missed or denied, enable it under System Settings → Privacy & Security → Automation → apple-pages-mcp. No permission is asked for at start-up or by `pages_status`.
-- Files: Pages opens, saves and exports the files itself, in its own sandbox, and can use only a path whose access this server passes on. The server holds read and write access to `~/Downloads` (saving and exporting to a new file there) and read access to `~/Desktop`, `~/Documents` and `~/Code` (opening, template files, images). It never reads a file's content; it looks at a path before and after (whether something is there, its size, modification time and identity) and removes the unsaved-draft mark from a copy saved in `~/Downloads`. macOS asks for access to Desktop, Documents and Downloads the first time.
+- Files: Pages opens, saves and exports the files itself, in its own sandbox, and can use only a path whose access this server passes on. It reaches only the folders you choose, in the macOS folder panel that `pages_choose_folder` opens; no folder is written into its code or its entitlements. A chosen folder is open to the server with everything inside it, for reading and for new files, so choose the narrowest one that holds what you need. The choice is kept in the server's own sandbox container as a security-scoped bookmark and holds after a restart. To withdraw every choice, delete `chosen-folders.plist` from `~/Library/Containers/codes.eneko.apple-pages-mcp/Data/Library/Application Support` and restart Claude. They serve for saving to a new file, exporting, opening, template files, images. A call for a file outside the chosen folders (links and `..` resolved) is refused before an event is sent, and says to call `pages_choose_folder`, which opens the panel at that file's folder. A document that Pages already has open is saved in its own file wherever that is. The server never reads a file's content; it looks at a path before and after (whether something is there, its size, modification time and identity) and removes the unsaved-draft mark from a copy saved in a chosen folder.
 - Its own log folder, `~/Library/Logs/codes.eneko.mcp/`.
 - No network, and no other application.
 
@@ -91,10 +92,10 @@ The tests run against an in-memory fake: no test sends an Apple event or touches
 ## Known limits
 
 - Run against the real Pages (macOS 27.3, invented documents): creating a blank document, replacing its body text, making a table, writing and reading back cells, sorting by a letter (with one header row and every row, the header row stayed in place), the size and color of a paragraph (a color reads back slightly changed by the color profile), one paragraph by index, listing, closing without saving. Also, earlier, templates, sections, pages, shapes, charts, images, passwords, opening, and exporting to PDF, Word and plain text.
-- Saving and exporting to a path failed (-10000 on save, error 6 on export, an alert "The document could not be autosaved" left in Pages) when this server held no file access. Pages can use only a path whose access this server can pass on, so saving and exporting go to `~/Downloads` and opening takes `~/Desktop`, `~/Documents`, `~/Downloads` and `~/Code`; any other destination is refused before Pages is asked.
+- Saving and exporting to a path failed (-10000 on save, error 6 on export, an alert "The document could not be autosaved" left in Pages) when this server held no file access. Pages can use only a path whose access this server can pass on, so any path outside the chosen folders is refused before Pages is asked.
 - Pages renames a document it made by itself within seconds ("Untitled 6", "Untitled 6.pages", then a title made from its text); `expected_name` ignores a trailing `.pages` and the mismatch error gives the present name.
-- Not run against Pages since the folder entitlements: saving and exporting to `~/Downloads`, removing the draft mark there, EPUB, RTF and Pages '09 exports, a template file, printing, windows, movies and audio, placeholder texts, closing with `savingIn`, whether an export's password is applied, header rows with `inRows`, and whether Pages' own Undo reverses a change made by Apple events.
-- Not verified: that a document Pages already holds elsewhere (iCloud Drive) is saved in place, what becomes of the iCloud Drive file of a new document saved at a path, and whether macOS asks this server for access to Desktop, Documents or Downloads when it looks at a path there.
+- Not run against Pages with a chosen folder: opening, saving and exporting there, removing the draft mark there, EPUB, RTF and Pages '09 exports, a template file, printing, windows, movies and audio, placeholder texts, closing with `savingIn`, whether an export's password is applied, header rows with `inRows`, and whether Pages' own Undo reverses a change made by Apple events.
+- Not verified: that a document Pages already holds outside the chosen folders (iCloud Drive) is saved in place, and what becomes of the iCloud Drive file of a new document saved at a path.
 - Creating a shape, text item, line, table, chart or image is a `make` at the end of that class's elements on a page, the route the dictionary documents; Pages' handler is reached only through a page, which is why `pages_create_item` asks for a `page`. Movies, audio clips and groups cannot be made.
 - Pages refuses to delete a page or a section from a script (error -10000), so there is no tool for it.
 - A document made here is a draft until it is saved at a path: Pages keeps it in iCloud Drive and renames it after its content, and closing it without saving does not remove that file.

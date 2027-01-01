@@ -155,7 +155,7 @@ extension PageTools {
             properties = [RecordField(PagesTerms.documentTemplate.code, .specifier(application.element(PagesTerms.template, position + 1)))]
         }
         if let templateFile {
-            try requireReadableFolder(templateFile, argument: "templateFile")
+            try requireChosenFolder(templateFile, argument: "templateFile")
             guard try files.exists(atPath: templateFile) else {
                 throw ToolError.badArgument(name: "templateFile", reason: "no file is at \"\(ToolStandard.echo(templateFile))\"")
             }
@@ -178,7 +178,7 @@ extension PageTools {
 
     func openDocument(_ arguments: Arguments) async throws -> Reply {
         let path = try arguments.requiredPath("path")
-        try requireReadableFolder(path, argument: "path")
+        try requireChosenFolder(path, argument: "path")
         guard try files.exists(atPath: path) else {
             throw ToolError.badArgument(name: "path", reason: "no file is at \"\(ToolStandard.echo(path))\"")
         }
@@ -312,7 +312,7 @@ extension PageTools {
             }
             return try await saveInPlace(handle, file: currentFile, modified: modified, notices: notices)
         }
-        try requireNewFileInDownloads(requested, argument: "path")
+        try requireChosenFolder(requested, argument: "path")
         guard (requested as NSString).pathExtension.lowercased() == "pages" else {
             throw ToolError.badArgument(name: "path", reason: "a path ending in .pages was expected, got \"\(ToolStandard.echo(requested))\"")
         }
@@ -377,7 +377,7 @@ extension PageTools {
         var landing: (path: String, before: FileState?)?
         if saving.name == "yes" {
             if let savingIn {
-                try requireNewFileInDownloads(savingIn, argument: "savingIn")
+                try requireChosenFolder(savingIn, argument: "savingIn")
                 if try files.state(atPath: savingIn) != nil { throw ToolError.alreadyExists(path: savingIn) }
                 parameters.append(("saving in", .file(savingIn)))
                 landing = (savingIn, nil)
@@ -412,7 +412,7 @@ extension PageTools {
 
     func exportDocument(_ arguments: Arguments) async throws -> Reply {
         let destination = try arguments.requiredPath("to")
-        try requireNewFileInDownloads(destination, argument: "to")
+        try requireChosenFolder(destination, argument: "to")
         let format = try arguments.requiredChoice("as", in: PagesTerms.exportFormats)
         let extensions = PagesTerms.exportExtensions[format.name] ?? []
         guard extensions.contains((destination as NSString).pathExtension.lowercased()) else {

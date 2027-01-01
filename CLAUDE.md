@@ -35,7 +35,7 @@
 - `open` takes no password, so a protected file blocks on Pages' own dialog.
 - `make` needs the event's subject attribute (`subj`) set to the container, the application as a null descriptor included, and no `insh`: without it Pages answers -1700. `PagesSession.make` is the only place that makes anything and counts before and after, because Pages can answer without an error and make nothing. An image is made from the property `file`; `file name` makes none.
 - `save` with `in` takes no `as`: with it Pages fails to autosave, shows an alert and leaves the document unable to save.
-- A copy of a draft inherits the attribute `com.apple.document.draft`, and a bare `save` of a draft opens the save panel. The server removes the attribute from a copy saved in `~/Downloads` and refuses a bare save of a marked file it could not clear.
+- A copy of a draft inherits the attribute `com.apple.document.draft`, and a bare `save` of a draft opens the save panel. The server removes the attribute from a copy saved in a chosen folder and refuses a bare save of a marked file it could not clear.
 - A new document is renamed by Pages within seconds: "Untitled 6", "Untitled 6.pages", then a title made from its text (Pages shows "Suggested" under the name).
 - `delete` of a page or a section is refused with -10000.
 - iWork applies the zone's offset of now to every cell date; `CellClock` compensates both ways.
@@ -49,6 +49,6 @@
 ## Sandbox
 
 - Measured on the real Pages (macOS 27.3): with no file entitlement, `save` to a path answered -10000 and `export` error 6, no file appeared, nothing was asked, and Pages was left with a modal alert, "The document could not be autosaved. Your most recent changes might be lost.", with an OK button. With the former access to `/` the same calls worked. Pages can use only a path whose access this server can pass on.
-- The entitlements are the App Sandbox, Apple events to `com.apple.Pages`, `files.downloads.read-write`, read-only home-relative access to `/Desktop/`, `/Documents/` and `/Code/`, and the log folder.
-- Saving and exporting to a new path go to `~/Downloads` only; opening, template files and image files take Desktop, Documents, Downloads and Code. Any other path is refused before an event is sent, so Pages is never left with the alert.
-- A document Pages already holds elsewhere (iCloud Drive) is saved in place by Pages: not verified.
+- The entitlements are the App Sandbox, Apple events to `com.apple.Pages`, the folders the person chooses (`files.user-selected.read-write` and `files.bookmarks.app-scope`) and the log folder. No code or entitlement names a folder of the person's: `ChosenFolders` opens the panel, keeps the bookmarks and reopens them.
+- Every path given to a tool must be inside a chosen folder, with links resolved (`requireChosenFolder`), and a destination must also be new. Any other path is refused before an event is sent, so Pages is never left with the alert.
+- A save in the document's own file is not held to the chosen folders. Measured with the sandboxed signature: `stat` and `listxattr` answer outside them too, so the check before and after still works. That Pages saves such a document in place: not verified.

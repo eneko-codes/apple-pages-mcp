@@ -25,6 +25,7 @@
 - `PagesSession.send` asks for `id of document N` immediately before each event that changes document N and refuses the write when it is not the id the call was given.
 - `PageTools.handle` drops every Pages error text when the call carries a `password`, because Pages can echo what it was given.
 - `FileInspector` is the only file access: `stat`, `lstat` and `listxattr`. It never opens, reads or writes a file, and `PackageTests` fails on a call that writes.
+- `FinderAlias.swift` follows Finder aliases in `Arguments.path`, before the folder check: an original outside the chosen folders counts as unreadable, and a new file's own name is never followed.
 - Unread file attributes are reported as `Not verified`, never guessed.
 
 ## Recorded about Pages' behaviour

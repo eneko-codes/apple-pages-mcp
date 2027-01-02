@@ -290,7 +290,7 @@ extension PageTools {
     }
 
     func saveDocument(_ arguments: Arguments) async throws -> Reply {
-        let requested = try arguments.path("path")
+        let requested = try arguments.path("path", forNewFile: true)
         let handle = try await documentTarget(arguments, named: true)
         let document = handle.specifier
         let current = try await session.readProperties(
@@ -368,7 +368,7 @@ extension PageTools {
 
     func closeDocument(_ arguments: Arguments) async throws -> Reply {
         let saving = try arguments.choice("saving", in: PagesTerms.saveOptions) ?? (name: "no", code: PagesTerms.saveOptions.code(named: "no"))
-        let savingIn = try arguments.path("savingIn")
+        let savingIn = try arguments.path("savingIn", forNewFile: true)
         let handle = try await documentTarget(arguments, named: true)
         let document = handle.specifier
         let record = try await documentRow(document)
@@ -411,7 +411,7 @@ extension PageTools {
     }
 
     func exportDocument(_ arguments: Arguments) async throws -> Reply {
-        let destination = try arguments.requiredPath("to")
+        let destination = try arguments.requiredPath("to", forNewFile: true)
         try requireChosenFolder(destination, argument: "to")
         let format = try arguments.requiredChoice("as", in: PagesTerms.exportFormats)
         let extensions = PagesTerms.exportExtensions[format.name] ?? []

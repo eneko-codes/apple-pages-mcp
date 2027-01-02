@@ -274,7 +274,23 @@ struct NamesAndLogTests {
         #expect(!fake.events.contains { $0.eventID == "save" })
     }
 
-    @Test("A destination outside ~/Downloads is refused before any event, and a source outside the four folders too")
+    @Test("A link inside a chosen folder that leads out of it is refused, and the status shows the chosen folders")
+    func linkOut() async throws {
+        let root = FileManager.default.temporaryDirectory.appending(path: "pages-folders-\(UUID().uuidString)")
+        let work = root.appending(path: "Work")
+        try FileManager.default.createDirectory(at: work, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: root) }
+        try Data("invented".utf8).write(to: root.appending(path: "Out.pages"))
+        try FileManager.default.createSymbolicLink(at: work.appending(path: "In.pages"), withDestinationURL: root.appending(path: "Out.pages"))
+        let folders = ChosenFolders(paths: [work.resolvingSymlinksInPath().path], canWrite: true)
+        let tools = PageTools(connection: connection(), files: LocalFileInspector(), folders: folders, timeout: .seconds(5))
+        let opened = await tools.handle(ToolCall(name: "pages_open_document", arguments: ["path": .string(work.appending(path: "In.pages").path)]))
+        #expect(opened.failure == "ToolError.outsideChosenFolders" && opened.text.contains("pages_choose_folder"), "\(opened.text)")
+        let status = await tools.handle(ToolCall(name: "pages_status"))
+        #expect(status.text.contains("pages_choose_folder") && status.text.contains("Work"))
+    }
+
+    @Test("A destination or a source outside the chosen folders is refused before any event, and the refusal names the tool that chooses one")
     func foldersPassedOn() async {
         let fake = connection()
         let files = MutableFiles()
@@ -282,8 +298,8 @@ struct NamesAndLogTests {
         let save = await call("pages_save_document", ["id": "DOC-1", "expected_name": "Report", "confirm": true, "path": "/Users/user/Elsewhere/A.pages"], connection: fake, files: files)
         let export = await call("pages_export_document", ["id": "DOC-1", "to": "/Users/user/Documents/A.pdf", "as": "pdf"], connection: fake, files: files)
         let open = await call("pages_open_document", ["path": "/Users/user/Elsewhere/A.pages"], connection: fake, files: files)
-        #expect(save.failure == "ToolError.folderNotPassedOn" && export.failure == "ToolError.folderNotPassedOn" && open.failure == "ToolError.folderNotPassedOn")
-        #expect(save.text.contains("~/Downloads") && open.text.contains("~/Code") && save.text.contains("Nothing was sent to Pages"))
+        #expect(save.failure == "ToolError.outsideChosenFolders" && export.failure == "ToolError.outsideChosenFolders" && open.failure == "ToolError.outsideChosenFolders")
+        #expect(save.text.contains("pages_choose_folder") && open.text.contains("pages_choose_folder") && save.text.contains("nothing was sent to Pages"))
         #expect(fake.events.allSatisfy { ["getd", "cnte"].contains($0.eventID.description) })
     }
 
@@ -292,7 +308,7 @@ struct NamesAndLogTests {
         let fake = connection()
         fake.fail("expo app.docu[1]", EventFailure(number: 6, message: nil))
         let export = await call("pages_export_document", ["id": "DOC-1", "to": "/Users/user/Downloads/A.pdf", "as": "pdf"], connection: fake)
-        #expect(export.failure == "ToolError.pagesCouldNotWrite" && export.text.contains("alert") && export.text.contains("~/Downloads"), "\(export.text)")
+        #expect(export.failure == "ToolError.pagesCouldNotWrite" && export.text.contains("alert") && export.text.contains("chosen folder"), "\(export.text)")
         #expect(DocumentHandle.sameName("Report.pages", " report ") && DocumentHandle.sameName("Report", "REPORT.pages") && !DocumentHandle.sameName("Report", "Reports"))
     }
 }

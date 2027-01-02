@@ -7,7 +7,7 @@ public enum ToolError: Error, Equatable {
     case notFound(identifier: String)
     case nameMismatch(expected: String, present: String, identifier: String)
     case unreadablePath(path: String, code: Int32)
-    case folderNotPassedOn(argument: String, path: String, writing: Bool)
+    case outsideChosenFolders(argument: String, refusal: String)
     case pagesCouldNotWrite(number: Int, path: String)
     case noSuch(thing: String, number: Int, existing: Int)
     case confirmationRequired(tool: String, acknowledges: String)
@@ -63,23 +63,17 @@ public enum ToolError: Error, Equatable {
                 is there was not verified. Nothing was changed.
                 """
 
-        case .folderNotPassedOn(let argument, let path, let writing):
-            return writing
-                ? """
-                '\(argument)' must be a new file in ~/Downloads, such as "~/Downloads/Report.pdf": Pages can write only where this \
-                server can pass its access on, and macOS lets it pass on ~/Downloads only. Got '\(ToolStandard.echo(path))'. \
-                Nothing was sent to Pages.
-                """
-                : """
-                '\(argument)' must be in ~/Desktop, ~/Documents, ~/Downloads or ~/Code: Pages can read only where this server \
-                can pass its access on. Got '\(ToolStandard.echo(path))'. Nothing was sent to Pages.
+        case .outsideChosenFolders(let argument, let refusal):
+            return """
+                Argument '\(argument)': \(refusal) Pages can use only a file whose access this server can pass on, so nothing was \
+                sent to Pages.
                 """
 
         case .pagesCouldNotWrite(let number, let path):
             return """
                 Pages could not write '\(ToolStandard.echo(path))' (error \(number)) and no file was made. Pages may now be showing \
                 an alert, such as "The document could not be autosaved", that someone has to dismiss with OK before it \
-                answers again. Then choose a new file name in ~/Downloads where nothing exists, and try again.
+                answers again. Then choose a new file name in a chosen folder where nothing exists, and try again.
                 """
 
         case .noSuch(let thing, let number, let existing):

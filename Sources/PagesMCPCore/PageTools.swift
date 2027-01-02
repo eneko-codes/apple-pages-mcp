@@ -11,10 +11,10 @@ public struct PageTools: ToolHandler {
     let files: any FileInspector
     let timeout: Duration
     let readBudget: Duration
-    let access: AccessFolders
+    let folders: ChosenFolders
 
     public init(
-        connection: any PagesConnection, files: any FileInspector = LocalFileInspector(), access: AccessFolders = AccessFolders(),
+        connection: any PagesConnection, files: any FileInspector = LocalFileInspector(), folders: ChosenFolders = .shared,
         timeout: Duration = Configuration.callTimeout, eventTimeout: Duration = Configuration.eventTimeout,
         readBudget: Duration = Configuration.readBudget
     ) {
@@ -22,18 +22,13 @@ public struct PageTools: ToolHandler {
         self.files = files
         self.timeout = timeout
         self.readBudget = readBudget
-        self.access = access
+        self.folders = folders
     }
 
-    func requireNewFileInDownloads(_ path: String, argument: String) throws {
-        guard access.isInside(path, of: access.downloads) else {
-            throw ToolError.folderNotPassedOn(argument: argument, path: path, writing: true)
-        }
-    }
-
-    func requireReadableFolder(_ path: String, argument: String) throws {
-        guard access.readable.contains(where: { access.isInside(path, of: $0) }) else {
-            throw ToolError.folderNotPassedOn(argument: argument, path: path, writing: false)
+    func requireChosenFolder(_ path: String, argument: String) throws {
+        let resolved = ChosenFolders.resolved(path)
+        guard folders.contains(resolved) else {
+            throw ToolError.outsideChosenFolders(argument: argument, refusal: folders.refusal(path: resolved, prefix: "pages"))
         }
     }
 
@@ -161,6 +156,7 @@ public struct PageTools: ToolHandler {
         var fields: [String: Value] = [
             "availability": .string(String(describing: state)), "message": .string(ToolError.availabilityMessage(state)),
             "binary": .string(Self.binaryPath),
+            "folders": .string(folders.summary + " pages_choose_folder lets the person choose one."),
             "limits": [
                 "documentsPerPage": .int(Configuration.defaultDocumentLimit),
                 "textWindowCharacters": .int(Configuration.defaultMaxCharacters),

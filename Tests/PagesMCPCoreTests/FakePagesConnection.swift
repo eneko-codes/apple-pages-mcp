@@ -116,7 +116,7 @@ struct ToolResult {
 func call(
     _ name: String, _ arguments: [String: Value] = [:], connection: FakePagesConnection = FakePagesConnection(),
     files: any FileInspector = MutableFiles(), timeout: Duration = .seconds(5), readBudget: Duration = .seconds(5)) async -> ToolResult {
-    let tools = PageTools(connection: connection, files: files, access: AccessFolders(home: "/Users/user"), timeout: timeout, readBudget: readBudget)
+    let tools = PageTools(connection: connection, files: files, folders: ChosenFolders(paths: ["/Users/user/Downloads"], canWrite: true), timeout: timeout, readBudget: readBudget)
     let output = await tools.handle(ToolCall(name: name, arguments: arguments)).withinTheStandard()
     return ToolResult(text: output.text, isError: output.isError, objects: output.objects, failure: output.failure, count: output.count)
 }

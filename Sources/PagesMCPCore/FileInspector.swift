@@ -20,19 +20,12 @@ public protocol FileInspector: Sendable {
     func clearDraftMark(atPath path: String) -> Bool
 }
 
-public struct AccessFolders: Sendable {
-    public let home: String
-
-    public init(home: String = UserHome.path) { self.home = home }
-
-    public var downloads: String { home + "/Downloads" }
-    public var readable: [String] { ["/Desktop", "/Documents", "/Downloads", "/Code"].map { home + $0 } }
-
-    static func standard(_ path: String) -> String { URL(fileURLWithPath: path).standardizedFileURL.path }
-
-    func isInside(_ path: String, of folder: String) -> Bool { Self.standard(path).hasPrefix(folder + "/") }
-
-    func holds(_ path: String, in folder: String) -> Bool { Self.standard(path) == Self.standard(folder) || isInside(path, of: folder) }
+extension ChosenFolders {
+    static func resolved(_ path: String) -> String {
+        let file = URL(fileURLWithPath: path).standardizedFileURL
+        return file.deletingLastPathComponent().resolvingSymlinksInPath()
+            .appendingPathComponent(file.lastPathComponent).resolvingSymlinksInPath().path
+    }
 }
 
 extension FileInspector {

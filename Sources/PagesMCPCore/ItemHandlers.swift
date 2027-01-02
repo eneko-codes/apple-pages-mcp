@@ -148,7 +148,7 @@ extension PageTools {
     func requireExistingFiles(_ assignments: [(definition: PropertyDefinition, value: EventValue)]) throws {
         for assignment in assignments {
             guard case .fileOrText = assignment.definition.kind, case .file(let path) = assignment.value else { continue }
-            try requireReadableFolder(path, argument: assignment.definition.name)
+            try requireChosenFolder(path, argument: assignment.definition.name)
             guard try files.exists(atPath: path) else {
                 throw ToolError.badArgument(name: assignment.definition.name, reason: "no file is at \"\(ToolStandard.echo(path))\"")
             }

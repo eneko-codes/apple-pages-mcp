@@ -11,10 +11,10 @@ public struct PageTools: ToolHandler {
     let files: any FileInspector
     let timeout: Duration
     let readBudget: Duration
-    let access: AccessFolders
+    let folders: ChosenFolders
 
     public init(
-        connection: any PagesConnection, files: any FileInspector = LocalFileInspector(), access: AccessFolders = AccessFolders(),
+        connection: any PagesConnection, files: any FileInspector = LocalFileInspector(), folders: ChosenFolders = .shared,
         timeout: Duration = Configuration.callTimeout, eventTimeout: Duration = Configuration.eventTimeout,
         readBudget: Duration = Configuration.readBudget
     ) {
@@ -22,19 +22,13 @@ public struct PageTools: ToolHandler {
         self.files = files
         self.timeout = timeout
         self.readBudget = readBudget
-        self.access = access
+        self.folders = folders
     }
 
-    func requireNewFileInDownloads(_ path: String, argument: String) throws {
-        guard access.isInside(path, of: access.downloads) else {
-            let followed = FinderAlias.trail?.notices.isEmpty == false
-            throw ToolError.folderNotPassedOn(argument: argument, path: followed ? nil : path, writing: true)
-        }
-    }
-
-    func requireReadableFolder(_ path: String, argument: String) throws {
-        guard access.readable.contains(where: { access.isInside(path, of: $0) }) else {
-            throw ToolError.folderNotPassedOn(argument: argument, path: path, writing: false)
+    func requireChosenFolder(_ path: String, argument: String) throws {
+        let resolved = ChosenFolders.resolved(path)
+        guard folders.contains(resolved) else {
+            throw ToolError.outsideChosenFolders(argument: argument, refusal: folders.refusal(path: resolved, prefix: "pages"))
         }
     }
 
@@ -149,7 +143,7 @@ public struct PageTools: ToolHandler {
         if let stray = (parameters.arguments ?? [:]).keys.sorted().first(where: { !taken.contains($0) }) {
             throw ToolError.unknownArgument(name: stray, tool: tool.name, taken: taken)
         }
-        let arguments = Arguments(parameters.arguments, access: access)
+        let arguments = Arguments(parameters.arguments, folders: folders)
         let required = tool.inputSchema.objectValue?["required"]?.arrayValue?.compactMap(\.stringValue) ?? []
         if let missing = required.first(where: { $0 != "confirm" && !arguments.has($0) }) { throw ToolError.missingArgument(missing) }
         if required.contains("confirm"), !(try arguments.bool("confirm")) {
@@ -167,6 +161,7 @@ public struct PageTools: ToolHandler {
         var fields: [String: Value] = [
             "availability": .string(String(describing: state)), "message": .string(ToolError.availabilityMessage(state)),
             "binary": .string(Self.binaryPath),
+            "folders": .string(folders.summary + " pages_choose_folder lets the person choose one."),
             "limits": [
                 "documentsPerPage": .int(Configuration.defaultDocumentLimit),
                 "textWindowCharacters": .int(Configuration.defaultMaxCharacters),

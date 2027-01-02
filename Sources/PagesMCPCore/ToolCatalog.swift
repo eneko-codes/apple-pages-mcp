@@ -167,9 +167,10 @@ public enum ToolCatalog {
     }
 
     static let statusTools: [Tool] = [
+        ChosenFolders.tool(prefix: "pages"),
         tool(
             "pages_status", "Pages availability",
-            does: "Checks whether Pages is installed, running and controllable by this server.",
+            does: "Checks whether Pages is installed, running and controllable by this server, and shows the chosen folders.",
             effect: .read, on: "application")
     ]
 
@@ -235,7 +236,7 @@ public enum ToolCatalog {
             unconfirmedBecause: "Only facingPages and selection are applied without confirm=true, and both can be set back; bodyText, which replaces a body text, is refused without expected_name and confirm=true."),
         tool(
             "pages_save_document", "Save a document",
-            does: "Saves one open document in its own file, or in a new file in Downloads.",
+            does: "Saves one open document in its own file, or in a new file in a chosen folder.",
             properties: [
                 "id": documentID, "expected_name": expectedName,
                 "path": string("Absolute path of the new .pages file to save the document in; omitted, it is saved in its own file."),
